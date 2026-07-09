@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROK Training Areas and Installations: MGRS Boxes</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; font-family: 'Segoe UI', Arial, sans-serif; }
+  #map { height: 100%; }
+  .hdr {
+    position: absolute; top: 10px; left: 55px; z-index: 1000;
+    background: rgba(255,255,255,0.92); padding: 8px 14px; border-radius: 6px;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.4); font-size: 15px; font-weight: 600;
+  }
+  .hdr small { display:block; font-weight: 400; font-size: 11px; color:#555; }
+  .lbl {
+    background: transparent; border: none; box-shadow: none;
+    font-weight: 700; font-size: 11px; color: #111;
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+    white-space: nowrap;
+  }
+  .popup-mgrs { font-size: 11px; color: #444; margin-top: 4px; max-width: 260px; }
+  .opacity-ctl {
+    position: absolute; bottom: 20px; left: 10px; z-index: 1000;
+    background: rgba(255,255,255,0.92); padding: 8px 12px; border-radius: 6px;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.4); font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="hdr">ROK Installation &amp; Training Area Boxes<small>MGRS-derived boundaries (WGS84). Click a box for coordinates.</small></div>
+<div class="opacity-ctl">
+  Fill opacity: <input type="range" id="op" min="0" max="100" value="45" style="vertical-align:middle">
+  <span id="opv">45%</span>
+</div>
+<script>
+const DATA = {"sites": [{"name": "CAMP HUMPHREYS", "corners": [[36.857561, 126.869981], [36.855099, 127.142235], [37.080292, 127.126718], [37.081424, 126.845835]], "center": [36.967712, 127.003543], "mgrs": "52SCF 22278 93153 (ctr); 52SCF 10114 81189; 52SCG 08523 06076; 52SCG 33490 05421; 52SCF 34382 80409", "color": "#e6194B"}, {"name": "CAMP CASEY/HOVEY", "corners": [[37.803221, 126.937541], [37.806297, 127.221156], [38.031893, 127.213445], [38.02737, 126.901571]], "center": [37.916969, 127.07929], "mgrs": "52SCG 31169 98342 (ctr); 52SCG 18429 85986; 52SCH 15822 10930; 52SCH 43207 10860; 52SCG 43406 85814", "color": "#3cb44b"}, {"name": "CAMP WALKER (DAEGU)", "corners": [[35.727292, 128.456463], [35.729844, 128.736018], [35.953298, 128.700458], [35.951524, 128.422365]], "center": [35.838692, 128.589463], "mgrs": "52SDE 62924 66135 (ctr); 52SDE 50844 53838; 52SDE 47907 78726; 52SDE 72987 78810; 52SDE 76127 54017", "color": "#4363d8"}, {"name": "CAMP CARROLL", "corners": [[36.026658, 127.968821], [36.020323, 128.21857], [36.245198, 128.206443], [36.248819, 127.925441]], "center": [36.143988, 128.092977], "mgrs": "52SDF 18400 00300 (ctr); 52SDE 07092 87397; 52SDF 03456 12082; 52SDF 28700 11437; 52SDE 29589 86485", "color": "#f58231"}, {"name": "RODRIGUEZ LIVE FIRE COMPLEX", "corners": [[37.908837, 127.074099], [37.912026, 127.358832], [38.13687, 127.242071], [38.137602, 127.054191]], "center": [38.023427, 127.213764], "mgrs": "52SCH 43217 09920 (ctr); 52SCG 30694 97449; 52SCH 29475 22871; 52SCH 45940 22461*; 52SCG 55733 97324", "color": "#911eb4"}, {"name": "STORY LIVE FIRE COMPLEX", "corners": [[37.86871, 126.646527], [37.824835, 126.887928], [38.044442, 126.959164], [38.090918, 126.682502]], "center": [37.965339, 126.804094], "mgrs": "52SCH 07103 04244 (ctr); 52SBG 92989 93859; 52SBH 96768 18439*; 52SCH 20919 12712; 52SCG 14115 88482", "color": "#42d4f4"}, {"name": "TWIN BRIDGES TRAINING AREA", "corners": [[37.778115, 126.798679], [37.765775, 127.082493], [37.957037, 127.093225], [38.000894, 126.813089]], "center": [37.891001, 126.929158], "mgrs": "52SCG 17907 95743 (ctr); 52SCG 06137 83479; 52SCH 07986 08171; 52SCH 32485 02763; 52SCG 31106 81559", "color": "#f032e6"}, {"name": "JSA/CAMP BONIFAS", "corners": [[37.824111, 126.598652], [37.793585, 126.878007], [38.010077, 126.930561], [38.045105, 126.651588]], "center": [37.032807, 126.753332], "mgrs": "52SCG 00172 00872 (ctr); 52SBG 88650 89017; 52SBH 93928 13423; 52SCH 18324 08954; 52SCG 13163 85034", "color": "#bfef45"}, {"name": "OSAN", "corners": [[36.968597, 126.900733], [36.976221, 127.183139], [37.200594, 127.189176], [37.192629, 126.914303]], "center": [37.081224, 127.035633], "mgrs": "52SCG 25395 05688 (ctr); 52SCF 13127 93448; 52SCG 14881 18279; 52SCG 39297 18661; 52SCF 38285 93777", "color": "#fabed4"}, {"name": "KUNSAN", "corners": [[35.798361, 126.488826], [35.792771, 126.765855], [36.015691, 126.761319], [36.02082, 126.505226]], "center": [35.908248, 126.620392], "mgrs": "52SBE 85264 76388 (ctr); 52SBE 73076 64494; 52SBE 75189 89137; 52SBE 98257 88007; 52SBE 98100 63267", "color": "#469990"}, {"name": "K16/SEOUL AIR BASE", "corners": [[37.355282, 126.95017], [37.314879, 127.228042], [37.533281, 127.289601], [37.572403, 127.021973]], "center": [37.447204, 127.110563], "mgrs": "52SCG 32867 46160 (ctr); 52SCG 18456 36257; 52SCG 25322 60213; 52SCG 48879 55408; 52SCG 42984 31276", "color": "#dcbeff"}, {"name": "GIMHAE AIR BASE", "corners": [[35.064522, 128.827078], [35.080915, 129.101808], [35.302471, 129.163263], [35.284064, 128.889163]], "center": [35.181935, 128.93788], "mgrs": "52SDD 94344 93221 (ctr); 52SDD 84233 80212; 52SDE 89921 04551; 52SEE 14843 06599; 52SED 09281 82021", "color": "#9A6324"}, {"name": "POHANG", "corners": [[35.873468, 129.289471], [35.876202, 129.559352], [36.099361, 129.56724], [36.098611, 129.290684]], "center": [35.987774, 129.420127], "mgrs": "52SEE 37871 82674 (ctr); 52SEE 26131 69953; 52SEE 26166 94925; 52SEE 51060 95118; 52SEE 50492 70362", "color": "#800000"}, {"name": "SACHEON", "corners": [[34.961102, 127.962414], [34.99146, 128.232584], [35.21329, 128.272461], [35.182153, 128.009067]], "center": [35.087142, 128.070452], "mgrs": "52SDD 15266 83102 (ctr); 52SDD 05272 69221; 52SDD 09775 93693; 52SDD 33783 96939; 52SDD 29964 72365", "color": "#aaffc3"}, {"name": "SUWON", "corners": [[36.902958, 126.939949], [36.950625, 127.214698], [37.175786, 127.204873], [37.127092, 126.926729]], "center": [37.034988, 127.044919], "mgrs": "52SCG 26115 00541 (ctr); 52SCF 16461 86089; 52SCG 15825 10983; 52SCG 40638 15882; 52SCF 41041 90884", "color": "#808000"}, {"name": "GANGNEUNG AIR BASE", "corners": [[37.572596, 128.801029], [37.682387, 129.043051], [37.854467, 128.861761], [37.74611, 128.617012]], "center": [37.747962, 128.926683], "mgrs": "52SDG 93541 77854 (ctr); 52SDG 82430 58414; 52SDG 66259 77715; 52SDG 87839 89677; 52SEG 03796 70577", "color": "#ffd8b1"}, {"name": "YECHEON AIR BASE", "corners": [[36.512752, 128.24168], [36.531042, 128.521257], [36.756533, 128.526167], [36.736894, 128.24712]], "center": [36.631102, 128.355391], "mgrs": "52SDF 42369 54144 (ctr); 52SDF 32099 41090; 52SDF 32781 65950; 52SDF 57706 67969; 52SDF 57143 42958", "color": "#000075"}, {"name": "WONJU AIR BASE", "corners": [[37.388891, 127.772981], [37.284974, 128.024718], [37.45541, 128.209223], [37.561019, 127.95408]], "center": [37.437778, 127.961009], "mgrs": "52SDG 08086 43945 (ctr); 52SCG 91381 38721; 52SDG 07625 57625; 52SDG 30061 45688; 52SDG 13547 26932", "color": "#ff4500"}, {"name": "JUNGWON AIR BASE", "corners": [[36.918619, 127.77527], [36.9226, 128.056343], [37.140547, 128.114229], [37.137626, 127.829528]], "center": [37.02958, 127.885895], "mgrs": "52SDF 00908 98734 (ctr); 52SCF 90910 86545; 52SCG 96042 10781; 52SDG 21332 10831; 52SDF 15951 86702", "color": "#2e8b57"}, {"name": "SEOSAN AIR BASE", "corners": [[36.596889, 126.347576], [36.584173, 126.611266], [36.800311, 126.693697], [36.819094, 126.413948]], "center": [36.702424, 126.484626], "mgrs": "52SBF 75302 64811 (ctr); 52SBF 62733 53431; 52SBF 69337 77925; 52SBF 94243 75202; 52SBF 86290 51401", "color": "#8b008b"}, {"name": "CAMP MUJUK", "corners": [[35.855236, 129.293503], [35.840521, 129.569864], [36.076121, 129.589151], [36.071873, 129.36809]], "center": [35.959291, 129.42561], "mgrs": "52SEE 38379 79517 (ctr); 52SEE 26501 67932; 52SEE 33145 91983; 52SEE 53048 92552; 52SEE 51464 66410", "color": "#1e90ff"}], "other": [{"name": "AREA 1", "corners": [[37.655139, 126.731927], [37.669761, 127.615472], [38.389453, 127.625707], [38.375609, 126.710199]], "center": null, "mgrs": "52SBG 99927 69973; 52SBH 99979 49973; 52SCH 79979 49921; 52SCG 77896 70077", "color": "#555555"}, {"name": "AREA 3", "corners": [[35.954242, 126.521036], [36.995278, 128.637364], [37.135536, 127.473184], [36.967209, 126.028163]], "center": null, "mgrs": "52SDF 67732 94410; 52SCG 64387 10999; 52SBF 35431 95363; 52SBE 76426 81714", "color": "#8B4513"}, {"name": "AREA 4", "corners": [[35.954242, 126.521036], [36.213256, 127.741591], [36.611148, 128.55092], [37.046046, 129.427743]], "center": null, "mgrs": "52SEG 38036 00066; 52SDF 59840 51831; 52SCF 86886 08336; 52SBE 76426 81714", "color": "#2F4F4F"}]};
+
+const map = L.map('map');
+const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+});
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19, attribution: 'Tiles &copy; Esri'
+});
+const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+  maxZoom: 17, attribution: '&copy; OpenTopoMap (CC-BY-SA)'
+});
+osm.addTo(map);
+
+let fillOp = 0.45;
+const allPolys = [];
+
+function addEntry(entry, group, dashed) {
+  const poly = L.polygon(entry.corners, {
+    color: entry.color, weight: 2.5,
+    fillColor: entry.color, fillOpacity: dashed ? Math.min(fillOp, 0.12) : fillOp,
+    dashArray: dashed ? '8 6' : null
+  }).addTo(group);
+  poly._isOtherArea = dashed;
+  allPolys.push(poly);
+  poly.bindPopup('<b>' + entry.name + '</b><div class="popup-mgrs">' + entry.mgrs + '</div>');
+
+  // label at polygon centroid
+  const b = poly.getBounds().getCenter();
+  L.marker(b, {
+    icon: L.divIcon({ className: 'lbl', html: entry.name, iconSize: null }),
+    interactive: false
+  }).addTo(group);
+
+  if (entry.center) {
+    L.circleMarker(entry.center, {
+      radius: 4, color: '#000', weight: 1, fillColor: entry.color, fillOpacity: 1
+    }).addTo(group).bindPopup('<b>' + entry.name + '</b><br>Center point');
+  }
+}
+
+const siteGroup = L.layerGroup().addTo(map);
+const otherGroup = L.layerGroup().addTo(map);
+DATA.sites.forEach(e => addEntry(e, siteGroup, false));
+DATA.other.forEach(e => addEntry(e, otherGroup, true));
+
+L.control.layers(
+  { 'Street (OSM)': osm, 'Satellite (Esri)': sat, 'Topographic': topo },
+  { 'Installations / Training Areas': siteGroup, 'Areas 1 / 3 / 4 (large boxes)': otherGroup },
+  { collapsed: false }
+).addTo(map);
+
+// fit to all site boxes (the big Areas would zoom too far out; toggle them in the control)
+const fitGroup = L.featureGroup(allPolys.filter(p => !p._isOtherArea));
+map.fitBounds(fitGroup.getBounds().pad(0.06));
+
+// opacity slider
+document.getElementById('op').addEventListener('input', ev => {
+  fillOp = ev.target.value / 100;
+  document.getElementById('opv').textContent = ev.target.value + '%';
+  allPolys.forEach(p => p.setStyle({ fillOpacity: p._isOtherArea ? Math.min(fillOp, 0.25) : fillOp }));
+});
+</script>
+</body>
+</html>
